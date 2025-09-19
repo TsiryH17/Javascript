@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des Contients</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+
+  <!-- Menu latéral -->
+  <nav>
+    <div class="menu">
+      <header>Menu</header>
+      <ul>
+        <li><a href="index.html"><i class="fas fa-user-graduate"></i> Étudiant</a></li>
+        <li><a href="Parcours.html"><i class="fas fa-road"></i> Parcours</a></li>
+        <li><a href="Note.html"><i class="fas fa-clipboard"></i> Note</a></li>
+        <li><a href="Module.html"><i class="fas fa-book"></i> Module</a></li>
+        <li><a href="Contient.html"><i class="fas fa-layer-group"></i> Contient</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Contenu principal -->
+  <div class="main">
+    <h1>Gestion des Contients</h1>
+
+    <!-- Formulaire stylisé -->
+    <div class="container">
+      <div class="title">Ajouter un contient</div>
+      <form id="contientForm" class="user-details">
+        <div class="input-box">
+          <span class="details">Num Module</span>
+          <input type="number" id="nummod" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Num Parcours</span>
+          <input type="number" id="numparc" required>
+        </div>
+        <div class="button">
+          <button type="submit">Ajouter</button>
+        </div>
+      </form>
+    </div>
+    <button class="btn-print" onclick="exportTableToExcel('contientTable', 'Liste_Contient')">📥 Exporter Excel</button>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Rechercher un contient...">
+  </div>
+    <!-- Tableau -->
+    <table>
+      <thead>
+        <tr>
+          <th>Num Module</th>
+          <th>Num Parcours</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="contientTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Script JS -->
+  <script>
+    // Recherche instantanée
+document.getElementById("searchInput").addEventListener("keyup", function() {
+  const input = this.value.toLowerCase();
+  const rows = document.querySelectorAll("#contientTable tr");
+  rows.forEach(function(row) {
+      row.style.display = row.textContent.toLowerCase().includes(input) ? "" : "none";
+  });
+});
+
+    const form = document.getElementById('contientForm');
+    const table = document.getElementById('contientTable');
+
+    function loadcontients() {
+      fetch('/contients')
+        .then(res => res.json())
+        .then(data => {
+          table.innerHTML = '';
+          data.forEach(e => {
+            table.innerHTML += `
+              <tr>
+                <td>${e.nummod}</td>
+                <td>${e.numparc}</td>
+                <td class="actions">
+                  <button class="delete" onclick="deletecontient('${e.nummod}', '${e.numparc}')">Supprimer</button>
+                </td>
+              </tr>`;
+          });
+        });
+    }
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      const contient = {
+        nummod: document.getElementById('nummod').value,
+        numparc: document.getElementById('numparc').value
+      };
+
+      fetch('/contients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contient)
+      }).then(() => {
+        form.reset();
+        loadcontients();
+      });
+    };
+
+    function deletecontient(nummod, numparc) {
+      if (confirm('Supprimer ce contient ?')) {
+        fetch(`/contients/${nummod}/${numparc}`, { method: 'DELETE' })
+          .then(response => {
+            if (!response.ok) throw new Error('Erreur lors de la suppression');
+            return response.text();
+          })
+          .then(() => loadcontients())
+          .catch(error => alert(error.message));
+      }
+    }
+
+    loadcontients();
+  </script>
+  <script>
+    
+    
+    // Exportation Excel
+    function exportTableToExcel(tableID, filename = '') {
+        var downloadLink;
+        var dataType = 'application/vnd.ms-excel';
+        var tableHTML = document.getElementById(tableID).outerHTML.replace(/ /g, '%20');
+    
+        filename = filename ? filename + '.xls' : 'export_etudiants.xls';
+    
+        downloadLink = document.createElement("a");
+        document.body.appendChild(downloadLink);
+    
+        if (navigator.msSaveOrOpenBlob) { // Pour IE
+            var blob = new Blob(['\ufeff', tableHTML], { type: dataType });
+            navigator.msSaveOrOpenBlob(blob, filename);
+        } else { // Pour les autres navigateurs
+            downloadLink.href = 'data:' + dataType + ', ' + tableHTML;
+            downloadLink.download = filename;
+            downloadLink.click();
+        }
+    }
+    </script>
+</body>
+</html>

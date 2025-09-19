@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des Étudiants</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- Chart.js -->
+</head>
+<body>
+
+  <!-- Menu latéral -->
+  <nav>
+    <div class="menu">
+      <header>Menu</header>
+      <ul>
+        <li><a href="index.html"><i class="fas fa-user-graduate"></i> Étudiant</a></li>
+        <li><a href="Parcours.html"><i class="fas fa-road"></i> Parcours</a></li>
+        <li><a href="Note.html"><i class="fas fa-clipboard"></i> Note</a></li>
+        <li><a href="Module.html"><i class="fas fa-book"></i> Module</a></li>
+        <li><a href="Contient.html"><i class="fas fa-layer-group"></i> Contient</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Contenu principal -->
+  <div class="main">
+    <h1>Gestion des Étudiants</h1>
+
+    <!-- Formulaire -->
+    <div class="container">
+      <div class="title">Ajouter un étudiant</div>
+      <form id="etudiantForm" class="user-details">
+        <div class="input-box">
+          <span class="details">Num Étudiant</span>
+          <input type="number" id="numetu" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Nom</span>
+          <input type="text" id="nometu" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Prénom</span>
+          <input type="text" id="prenometu" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Date Naissance</span>
+          <input type="date" id="datenaiss" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Sexe</span>
+          <input type="text" id="sexe" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Num Parcours</span>
+          <input type="number" id="numparc" required>
+        </div>
+        <div class="button">
+          <button type="submit">Ajouter</button>
+        </div>
+      </form>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Rechercher un étudiant...">
+  </div>
+    <!-- Bouton Export Excel -->
+    <button class="btn-print" onclick="exportTableToExcel('etudiantTable', 'Liste_Etudiants')">📥 Exporter Excel</button>
+  
+    <!-- Tableau -->
+    <table>
+      <thead>
+        <tr>
+          <th>Num</th>
+          <th>Nom</th>
+          <th>Prénom</th>
+          <th>Date Naiss</th>
+          <th>Sexe</th>
+          <th>Parcours</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="etudiantTable"></tbody>
+    </table>
+
+    <!-- Graphique -->
+    <div style="max-width: 400px; margin: 40px auto;">
+      <canvas id="pieChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    // Recherche instantanée
+document.getElementById("searchInput").addEventListener("keyup", function() {
+  const input = this.value.toLowerCase();
+  const rows = document.querySelectorAll("#etudiantTable tr");
+  rows.forEach(function(row) {
+      row.style.display = row.textContent.toLowerCase().includes(input) ? "" : "none";
+  });
+});
+
+    const form = document.getElementById('etudiantForm');
+    const table = document.getElementById('etudiantTable');
+    let pieChartInstance = null;
+
+    function loadEtudiants() {
+      fetch('/etudiants')
+        .then(res => res.json())
+        .then(data => {
+          table.innerHTML = '';
+          let maleCount = 0;
+          let femaleCount = 0;
+
+          data.forEach(e => {
+            table.innerHTML += `
+              <tr>
+                <td>${e.numetu}</td>
+                <td>${e.nometu}</td>
+                <td>${e.prenometu}</td>
+                <td>${e.datenaiss.slice(0, 10)}</td>
+                <td>${e.sexe}</td>
+                <td>${e.numparc}</td>
+                <td class="actions">
+                  <button class="edit" onclick="editEtudiant(${e.numetu}, '${e.nometu}', '${e.prenometu}', '${e.datenaiss.slice(0,10)}', '${e.sexe}', '${e.numparc}')">Modifier</button>
+                  <button class="delete" onclick="deleteEtudiant(${e.numetu})">Supprimer</button>
+                </td>
+              </tr>`;
+
+            // Comptage des sexes
+            const sexe = e.sexe.toLowerCase();
+            if (sexe === 'm' || sexe === 'homme') maleCount++;
+            else if (sexe === 'f' || sexe === 'femme') femaleCount++;
+          });
+
+          renderPieChart(maleCount, femaleCount);
+        });
+    }
+
+    function renderPieChart(maleCount, femaleCount) {
+      const ctx = document.getElementById('pieChart').getContext('2d');
+
+      // Supprimer l'ancien graphique
+      if (pieChartInstance) pieChartInstance.destroy();
+
+      pieChartInstance = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: ['Masculin', 'Féminin'],
+          datasets: [{
+            label: 'Répartition par sexe',
+            data: [maleCount, femaleCount],
+            backgroundColor: ['#3498db', '#e74c3c'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            },
+            title: {
+              display: true,
+              text: 'Répartition des étudiants par sexe'
+            }
+          }
+        }
+      });
+    }
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      const etu = {
+        numetu: document.getElementById('numetu').value,
+        nometu: document.getElementById('nometu').value,
+        prenometu: document.getElementById('prenometu').value,
+        datenaiss: document.getElementById('datenaiss').value,
+        sexe: document.getElementById('sexe').value,
+        numparc: document.getElementById('numparc').value,
+      };
+
+      fetch('/etudiants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(etu)
+      }).then(() => {
+        form.reset();
+        loadEtudiants();
+      });
+    };
+
+    function editEtudiant(numetu, nometu, prenometu, datenaiss, sexe, numparc) {
+      const newNom = prompt('Nom :', nometu);
+      const newPrenom = prompt('Prénom :', prenometu);
+      const newDate = prompt('Date Naiss (YYYY-MM-DD) :', datenaiss);
+      const newSexe = prompt('Sexe :', sexe);
+      const newParc = prompt('Num Parcours :', numparc);
+
+      if (newNom && newPrenom && newDate && newSexe && newParc) {
+        fetch(`/etudiants/${numetu}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nometu: newNom,
+            prenometu: newPrenom,
+            datenaiss: newDate,
+            sexe: newSexe,
+            numparc: newParc
+          })
+        }).then(loadEtudiants);
+      }
+    }
+
+    function deleteEtudiant(numetu) {
+      if (confirm('Supprimer cet étudiant ?')) {
+        fetch(`/etudiants/${numetu}`, { method: 'DELETE' })
+          .then(loadEtudiants);
+      }
+    }
+
+    function exportTableToExcel(tableID, filename = '') {
+      var downloadLink;
+      var dataType = 'application/vnd.ms-excel';
+      var tableHTML = document.getElementById(tableID).outerHTML.replace(/ /g, '%20');
+
+      filename = filename ? filename + '.xls' : 'export_etudiants.xls';
+      downloadLink = document.createElement("a");
+      document.body.appendChild(downloadLink);
+
+      if (navigator.msSaveOrOpenBlob) {
+        var blob = new Blob(['\ufeff', tableHTML], { type: dataType });
+        navigator.msSaveOrOpenBlob(blob, filename);
+      } else {
+        downloadLink.href = 'data:' + dataType + ', ' + tableHTML;
+        downloadLink.download = filename;
+        downloadLink.click();
+      }
+    }
+
+    loadEtudiants(); // Chargement initial
+  </script>
+
+</body>
+</html>

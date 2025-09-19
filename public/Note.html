@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des Notes</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Menu latéral -->
+  <nav>
+    <div class="menu">
+      <header>Menu</header>
+      <ul>
+        <li><a href="index.html"><i class="fas fa-user-graduate"></i> Étudiant</a></li>
+        <li><a href="Parcours.html"><i class="fas fa-road"></i> Parcours</a></li>
+        <li><a href="Note.html"><i class="fas fa-clipboard"></i> Note</a></li>
+        <li><a href="Module.html"><i class="fas fa-book"></i> Module</a></li>
+        <li><a href="Contient.html"><i class="fas fa-layer-group"></i> Contient</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Contenu principal -->
+  <div class="main">
+    <h1>Gestion des Notes</h1>
+
+    <!-- Formulaire -->
+    <div class="container">
+      <div class="title">Ajouter une Note</div>
+      <form id="noteForm" class="user-details">
+        <div class="input-box">
+          <span class="details">Numéro de Note</span>
+          <input type="number" id="numnote" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Qualification</span>
+          <input type="text" id="qualification" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Numéro Module</span>
+          <input type="number" id="nummod" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Numéro Étudiant</span>
+          <input type="number" id="numetu" required>
+        </div>
+        <div class="button">
+          <button type="submit">Ajouter</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Bouton Export Excel -->
+    <button class="btn-print" onclick="exportTableToExcel('noteTable', 'Liste_Notes')">📥 Exporter Excel</button>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Rechercher une note...">
+  </div>
+    <!-- Tableau des notes -->
+    <table>
+      <thead>
+        <tr>
+          <th>Numéro</th>
+          <th>Qualification</th>
+          <th>Module</th>
+          <th>Étudiant</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="noteTable"></tbody>
+    </table>
+
+    <!-- Graphique des qualifications -->
+    <div style="max-width: 500px; margin: 40px auto;">
+      <canvas id="qualificationChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Script principal -->
+  <script>
+    // Recherche instantanée
+document.getElementById("searchInput").addEventListener("keyup", function() {
+  const input = this.value.toLowerCase();
+  const rows = document.querySelectorAll("#noteTable tr");
+  rows.forEach(function(row) {
+      row.style.display = row.textContent.toLowerCase().includes(input) ? "" : "none";
+  });
+});
+
+    const form = document.getElementById('noteForm');
+    const table = document.getElementById('noteTable');
+    let chartInstance = null;
+
+    function loadnotes() {
+      fetch('/notes')
+        .then(res => res.json())
+        .then(data => {
+          table.innerHTML = '';
+
+          let tresBien = 0, bien = 0, assezBien = 0, mediocre = 0;
+
+          data.forEach(e => {
+            const qualif = e.qualification.toLowerCase().trim();
+
+            if (qualif === 'très bien' || qualif === 'tres bien') tresBien++;
+            else if (qualif === 'bien') bien++;
+            else if (qualif === 'assez bien') assezBien++;
+            else if (qualif === 'médiocre' || qualif === 'mediocre') mediocre++;
+
+            table.innerHTML += `
+              <tr>
+                <td>${e.numnote}</td>
+                <td>${e.qualification}</td>
+                <td>${e.nummod}</td>
+                <td>${e.numetu}</td>
+                <td class="actions">
+                  <button class="edit" onclick="editnote(${e.numnote}, '${e.qualification}', '${e.nummod}', '${e.numetu}')">Modifier</button>
+                  <button class="delete" onclick="deletenote(${e.numnote})">Supprimer</button>
+                </td>
+              </tr>`;
+          });
+
+          renderChart(tresBien, bien, assezBien, mediocre);
+        });
+    }
+
+    function renderChart(tb, b, ab, m) {
+      const ctx = document.getElementById('qualificationChart').getContext('2d');
+
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: ['Très bien', 'Bien', 'Assez bien', 'Médiocre'],
+          datasets: [{
+            label: 'Répartition des qualifications',
+            data: [tb, b, ab, m],
+            backgroundColor: ['#2ecc71', '#3498db', '#f1c40f', '#e74c3c'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            title: {
+              display: true,
+              text: 'Répartition des qualifications des notes'
+            },
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      const note = {
+        numnote: document.getElementById('numnote').value,
+        qualification: document.getElementById('qualification').value,
+        nummod: document.getElementById('nummod').value,
+        numetu: document.getElementById('numetu').value
+      };
+
+      fetch('/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(note)
+      }).then(() => {
+        form.reset();
+        loadnotes();
+      });
+    };
+
+    function editnote(numnote, qualification, nummod, numetu) {
+      const newqualification = prompt('Qualification :', qualification);
+      const newnummod = prompt('Numéro module :', nummod);
+      const newnumetu = prompt('Numéro étudiant :', numetu);
+
+      if (newqualification && newnummod && newnumetu) {
+        fetch(`/notes/${numnote}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            qualification: newqualification,
+            nummod: newnummod,
+            numetu: newnumetu
+          })
+        }).then(loadnotes);
+      }
+    }
+
+    function deletenote(numnote) {
+      if (confirm('Supprimer cette note ?')) {
+        fetch(`/notes/${numnote}`, { method: 'DELETE' })
+          .then(loadnotes);
+      }
+    }
+
+    function exportTableToExcel(tableID, filename = '') {
+      const dataType = 'application/vnd.ms-excel';
+      const tableHTML = document.getElementById(tableID).outerHTML.replace(/ /g, '%20');
+      const downloadLink = document.createElement("a");
+
+      filename = filename ? filename + '.xls' : 'export_notes.xls';
+      document.body.appendChild(downloadLink);
+
+      if (navigator.msSaveOrOpenBlob) {
+        const blob = new Blob(['\ufeff', tableHTML], { type: dataType });
+        navigator.msSaveOrOpenBlob(blob, filename);
+      } else {
+        downloadLink.href = 'data:' + dataType + ', ' + tableHTML;
+        downloadLink.download = filename;
+        downloadLink.click();
+      }
+    }
+
+    loadnotes();
+  </script>
+</body>
+</html>

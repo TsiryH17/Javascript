@@ -1,0 +1,97 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Page */
+body {
+    background: linear-gradient(to right, #e9f5ec, #f0f2f5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* Form Container */
+.formulaire {
+    background-color: #fff;
+    padding: 40px 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 420px;
+    transition: all 0.3s ease-in-out;
+}
+
+.formulaire:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+}
+
+/* Header */
+.formulaire h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    color: #2f4f4f;
+}
+
+/* Form fields */
+.elements {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.elements input[type="text"],
+.elements input[type="password"],
+.elements input[type="email"] {
+    padding: 12px 14px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    font-size: 15px;
+    transition: border-color 0.2s;
+}
+
+.elements input[type="text"]:focus,
+.elements input[type="password"]:focus,
+.elements input[type="email"]:focus {
+    border-color: #4CAF50;
+    outline: none;
+}
+
+/* Submit button */
+.elements input[type="submit"] {
+    padding: 12px;
+    background-color: #4CAF50;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.elements input[type="submit"]:hover {
+    background-color: #3e9442;
+}
+
+/* Checkbox label */
+label {
+    font-size: 14px;
+    color: #555;
+    user-select: none;
+}
+
+.signup-link a {
+    color: #007BFF;
+    text-decoration: none;
+    font-weight: 600;
+    margin-left: 5px;
+}
+
+.signup-link a:hover {
+    text-decoration: underline;
+}

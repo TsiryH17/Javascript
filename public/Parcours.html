@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des Parcours</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Menu latéral -->
+  <nav>
+    <div class="menu">
+      <header>Menu</header>
+      <ul>
+        <li><a href="index.html"><i class="fas fa-user-graduate"></i> Étudiant</a></li>
+        <li><a href="Parcours.html"><i class="fas fa-road"></i> Parcours</a></li>
+        <li><a href="Note.html"><i class="fas fa-clipboard"></i> Note</a></li>
+        <li><a href="Module.html"><i class="fas fa-book"></i> Module</a></li>
+        <li><a href="Contient.html"><i class="fas fa-layer-group"></i> Contient</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Contenu principal -->
+  <div class="main">
+    <h1>Gestion des Parcours</h1>
+
+    <!-- Formulaire stylisé -->
+    <div class="container">
+      <div class="title">Ajouter un Parcours</div>
+      <form id="parcoursForm" class="user-details">
+        <div class="input-box">
+          <span class="details">Num Parcours</span>
+          <input type="number" id="numparc" min="0" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Type</span>
+          <input type="text" id="typeparc" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Date de début</span>
+          <input type="date" id="datedebut" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Droit</span>
+          <input type="number" id="droit" min="0" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Écolage</span>
+          <input type="number" id="ecolage" min="0" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Droit d'examen</span>
+          <input type="number" id="drex" min="0" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Nombre de modules</span>
+          <input type="number" id="nbmod" min="0" required>
+        </div>
+        <div class="button">
+          <button type="submit">Ajouter</button>
+        </div>
+      </form>
+    </div>
+
+    <button class="btn-print" onclick="exportTableToExcel('parcoursTable', 'Liste_Parcours')">📥 Exporter Excel</button>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Rechercher un parcours...">
+  </div>
+    <!-- Tableau -->
+    <table>
+      <thead>
+        <tr>
+          <th>Numéro</th>
+          <th>Type</th>
+          <th>Date début</th>
+          <th>Droit </th>
+          <th>Écolage</th>
+          <th>Droit d'Examen</th>
+          <th>Nombre de Modules</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="parcoursTable"></tbody>
+    </table>
+
+    <!-- Graphique -->
+    <div style="max-width: 500px; margin: 40px auto;">
+      <canvas id="typeParcoursChart"></canvas>
+    </div>
+  </div>
+
+ 
+  <script>
+    // Recherche instantanée
+document.getElementById("searchInput").addEventListener("keyup", function() {
+  const input = this.value.toLowerCase();
+  const rows = document.querySelectorAll("#parcoursTable tr");
+  rows.forEach(function(row) {
+      row.style.display = row.textContent.toLowerCase().includes(input) ? "" : "none";
+  });
+});
+
+    const form = document.getElementById('parcoursForm');
+    const table = document.getElementById('parcoursTable');
+    let parcoursChart; 
+
+    function loadparcours() {
+      fetch('/parcours')
+        .then(res => res.json())
+        .then(data => {
+          table.innerHTML = '';
+          let complete = 0;
+          let modulaire = 0;
+
+          data.forEach(e => {
+            const type = e.typeparc.trim().toLowerCase();
+            if (type === "complète" || type === "complete") complete++;
+            else if (type === "modulaire") modulaire++;
+
+            table.innerHTML += `
+              <tr>
+                <td>${e.numparc}</td>
+                <td>${e.typeparc}</td>
+                <td>${e.datedebut.slice(0, 10)}</td>
+                <td>${e.droit}</td>
+                <td>${e.ecolage}</td>
+                <td>${e.drex}</td>
+                <td>${e.nbmod}</td>
+                <td class="actions">
+                  <button class="edit" onclick="editparcours(${e.numparc}, '${e.typeparc}', '${e.datedebut.slice(0,10)}', '${e.droit}', '${e.ecolage}', '${e.drex}', '${e.nbmod}')">Modifier</button>
+                  <button class="delete" onclick="deleteparcours(${e.numparc})">Supprimer</button>
+                </td>
+              </tr>`;
+          });
+
+          // Création/Mise à jour du camembert
+          const ctx = document.getElementById('typeParcoursChart').getContext('2d');
+          if (parcoursChart) parcoursChart.destroy();
+          parcoursChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+              labels: ['Complète', 'Modulaire'],
+              datasets: [{
+                data: [complete, modulaire],
+                backgroundColor: ['#1abc9c', '#9b59b6'],
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              plugins: {
+                title: {
+                  display: true,
+                  text: 'Répartition des types de parcours'
+                },
+                legend: {
+                  position: 'bottom'
+                }
+              }
+            }
+          });
+        });
+    }
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      const parcours = {
+        numparc: document.getElementById('numparc').value,
+        typeparc: document.getElementById('typeparc').value,
+        datedebut: document.getElementById('datedebut').value,
+        droit: document.getElementById('droit').value,
+        ecolage: document.getElementById('ecolage').value,
+        drex: document.getElementById('drex').value,
+        nbmod: document.getElementById('nbmod').value
+      };
+
+      fetch('/parcours', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parcours)
+      }).then(() => {
+        form.reset();
+        loadparcours();
+      });
+    };
+
+    function editparcours(numparc, typeparc, datedebut, droit, ecolage, drex, nbmod) {
+      const newType = prompt('Type :', typeparc);
+      const newDate = prompt('Date Début :', datedebut);
+      const newDroit = prompt('Droit :', droit);
+      const newEcolage = prompt('Écolage :', ecolage);
+      const newDrex = prompt('Droit examen :', drex);
+      const newNbmod = prompt('Nombre modules :', nbmod);
+
+      if (newType && newDate && newDroit && newEcolage && newDrex && newNbmod) {
+        fetch(`/parcours/${numparc}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            typeparc: newType,
+            datedebut: newDate,
+            droit: newDroit,
+            ecolage: newEcolage,
+            drex: newDrex,
+            nbmod: newNbmod
+          })
+        }).then(loadparcours);
+      }
+    }
+
+    function deleteparcours(numparc) {
+      if (confirm('Supprimer ce parcours ?')) {
+        fetch(`/parcours/${numparc}`, { method: 'DELETE' })
+          .then(loadparcours);
+      }
+    }
+
+    // Export Excel
+    function exportTableToExcel(tableID, filename = '') {
+      var downloadLink;
+      var dataType = 'application/vnd.ms-excel';
+      var tableHTML = document.getElementById(tableID).outerHTML.replace(/ /g, '%20');
+
+      filename = filename ? filename + '.xls' : 'export_etudiants.xls';
+
+      downloadLink = document.createElement("a");
+      document.body.appendChild(downloadLink);
+
+      if (navigator.msSaveOrOpenBlob) {
+        var blob = new Blob(['\ufeff', tableHTML], { type: dataType });
+        navigator.msSaveOrOpenBlob(blob, filename);
+      } else {
+        downloadLink.href = 'data:' + dataType + ', ' + tableHTML;
+        downloadLink.download = filename;
+        downloadLink.click();
+      }
+    }
+
+    loadparcours(); // Initialisation
+  </script>
+</body>
+</html>

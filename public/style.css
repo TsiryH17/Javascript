@@ -1,0 +1,208 @@
+/* Réinitialisation de base */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+  background-color: #f4f6f9;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Menu latéral */
+nav {
+  width: 220px;
+  background-color: #2c3e50;
+  color: white;
+  height: 100vh;
+  padding-top: 20px;
+  position: fixed;
+}
+
+nav .menu header {
+  font-size: 1.5em;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+nav ul {
+  list-style: none;
+  padding: 0;
+}
+
+nav ul li {
+  padding: 15px 20px;
+}
+
+nav ul li a {
+  text-decoration: none;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+nav ul li:hover {
+  background-color: #34495e;
+}
+
+/* Contenu principal */
+.main {
+  margin-left: 240px;
+  padding: 30px;
+  width: 100%;
+}
+
+.main h1 {
+  font-size: 2em;
+  margin-bottom: 20px;
+  color: #2c3e50;
+}
+
+/* Formulaire */
+.container {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  margin-bottom: 30px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.title {
+  font-size: 1.4em;
+  margin-bottom: 15px;
+  color: #333;
+}
+
+.user-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.input-box {
+  flex: 1 1 250px;
+  display: flex;
+  flex-direction: column;
+}
+
+.input-box span {
+  margin-bottom: 5px;
+  font-weight: 600;
+  color: #555;
+}
+
+.input-box input {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  outline-color: #2980b9;
+}
+
+/* Bouton Ajouter */
+.button {
+  margin-top: 15px;
+}
+
+.button button {
+  padding: 10px 20px;
+  background-color: #2980b9;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.button button:hover {
+  background-color: #1c5980;
+}
+
+/* Barre de recherche */
+.search-bar {
+  margin: 20px 0;
+}
+
+#searchInput {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+/* Tableau */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: white;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+table thead {
+  background-color: #2980b9;
+  color: white;
+}
+
+table th, table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+table tr:hover {
+  background-color: #f2f2f2;
+}
+
+.actions button {
+  padding: 6px 12px;
+  margin-right: 5px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: white;
+}
+
+.actions .edit {
+  background-color: #27ae60;
+}
+
+.actions .edit:hover {
+  background-color: #1e8449;
+}
+
+.actions .delete {
+  background-color: #c0392b;
+}
+
+.actions .delete:hover {
+  background-color: #922b21;
+}
+
+/* Bouton Excel */
+.btn-print {
+  margin-bottom: 15px;
+  background-color: #16a085;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.btn-print:hover {
+  background-color: #12876f;
+}
+
+/* Graphique */
+#pieChart {
+  background-color: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}

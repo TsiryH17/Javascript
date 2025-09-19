@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des Modules</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+
+  <!-- Menu latéral -->
+  <nav>
+    <div class="menu">
+      <header>Menu</header>
+      <ul>
+        <li><a href="index.html"><i class="fas fa-user-graduate"></i> Étudiant</a></li>
+        <li><a href="Parcours.html"><i class="fas fa-road"></i> Parcours</a></li>
+        <li><a href="Note.html"><i class="fas fa-clipboard"></i> Note</a></li>
+        <li><a href="Module.html"><i class="fas fa-book"></i> Module</a></li>
+        <li><a href="Contient.html"><i class="fas fa-layer-group"></i> Contient</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Contenu principal -->
+  <div class="main">
+    <h1>Gestion des Modules</h1>
+
+    <!-- Formulaire d'ajout -->
+    <div class="container">
+      <div class="title">Ajouter un Module</div>
+      <form id="moduleForm" class="user-details">
+        <div class="input-box">
+          <span class="details">Numéro du Module</span>
+          <input type="number" id="nummod" required>
+        </div>
+        <div class="input-box">
+          <span class="details">Nom du Module</span>
+          <input type="text" id="nommod" required>
+        </div>
+        <div class="button">
+          <button type="submit">Ajouter</button>
+        </div>
+      </form>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Rechercher un module...">
+  </div>
+    <button class="btn-print" onclick="exportTableToExcel('moduleTable', 'Liste_Modules')">📥 Exporter Excel</button>
+    <!-- Tableau des modules -->
+    <table>
+      <thead>
+        <tr>
+          <th>Numéro</th>
+          <th>Nom</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="moduleTable"></tbody>
+    </table>
+  </div>
+
+ 
+  <script>
+    // Recherche instantanée
+document.getElementById("searchInput").addEventListener("keyup", function() {
+  const input = this.value.toLowerCase();
+  const rows = document.querySelectorAll("#moduleTable tr");
+  rows.forEach(function(row) {
+      row.style.display = row.textContent.toLowerCase().includes(input) ? "" : "none";
+  });
+});
+
+    const form = document.getElementById('moduleForm');
+    const table = document.getElementById('moduleTable');
+
+    function loadmodules() {
+      fetch('/modules')
+        .then(res => res.json())
+        .then(data => {
+          table.innerHTML = '';
+          data.forEach(e => {
+            table.innerHTML += `
+              <tr>
+                <td>${e.nummod}</td>
+                <td>${e.nommod}</td>
+                <td class="actions">
+                  <button class="edit" onclick="editmodule(${e.nummod}, '${e.nommod}')">Modifier</button>
+                  <button class="delete" onclick="deletemodule(${e.nummod})">Supprimer</button>
+                </td>
+              </tr>`;
+          });
+        });
+    }
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      const module = {
+        nummod: document.getElementById('nummod').value,
+        nommod: document.getElementById('nommod').value
+      };
+
+      fetch('/modules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(module)
+      }).then(() => {
+        form.reset();
+        loadmodules();
+      });
+    };
+
+    function editmodule(nummod, nommod) {
+      const newNom = prompt('Nom :', nommod);
+      if (newNom) {
+        fetch(`/modules/${nummod}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nommod: newNom })
+        }).then(loadmodules);
+      }
+    }
+
+    function deletemodule(nummod) {
+      if (confirm('Supprimer ce module ?')) {
+        fetch(`/modules/${nummod}`, { method: 'DELETE' })
+          .then(loadmodules);
+      }
+    }
+
+    loadmodules();
+  </script>
+  <script>
+    
+    
+    // Exportation Excel
+    function exportTableToExcel(tableID, filename = '') {
+        var downloadLink;
+        var dataType = 'application/vnd.ms-excel';
+        var tableHTML = document.getElementById(tableID).outerHTML.replace(/ /g, '%20');
+    
+        filename = filename ? filename + '.xls' : 'export_etudiants.xls';
+    
+        downloadLink = document.createElement("a");
+        document.body.appendChild(downloadLink);
+    
+        if (navigator.msSaveOrOpenBlob) { // Pour IE
+            var blob = new Blob(['\ufeff', tableHTML], { type: dataType });
+            navigator.msSaveOrOpenBlob(blob, filename);
+        } else { // Pour les autres navigateurs
+            downloadLink.href = 'data:' + dataType + ', ' + tableHTML;
+            downloadLink.download = filename;
+            downloadLink.click();
+        }
+    }
+    </script>
+</body>
+</html>
